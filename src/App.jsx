@@ -32,19 +32,27 @@ function RouteEffects() {
       navigate(redirect, { replace: true });
       return;
     }
-    const { title, description } = routeMetadata(pathname);
+    const { title, description, url, image } = routeMetadata(pathname);
     document.title = title;
     for (const selector of [
       'meta[name="description"]',
       'meta[property="og:description"]',
+      'meta[name="twitter:description"]',
     ]) {
       const meta = document.querySelector(selector);
       if (description) meta?.setAttribute("content", description);
       else meta?.removeAttribute("content");
     }
-    document
-      .querySelector('meta[property="og:title"]')
-      ?.setAttribute("content", title);
+    for (const [selector, value] of [
+      ['meta[property="og:title"]', title],
+      ['meta[name="twitter:title"]', title],
+      ['meta[property="og:url"]', url],
+      ['meta[property="og:image"]', image],
+      ['meta[name="twitter:image"]', image],
+    ]) {
+      document.querySelector(selector)?.setAttribute("content", value);
+    }
+    document.querySelector('link[rel="canonical"]')?.setAttribute("href", url);
     if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
     else {
       window.scrollTo({ top: 0, behavior: "instant" });

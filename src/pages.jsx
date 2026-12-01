@@ -12,6 +12,50 @@ import {
   CARD_IMAGE_SIZES,
 } from "./components/ResponsiveImage.jsx";
 
+// Nodes and links of a small mesh network, in a 100×100 box. The highlighted
+// node is the one the links are drawn out from in the entrance animation.
+const MESH_NODES = [
+  [22, 30], [50, 18], [78, 34], [36, 56], [66, 62], [26, 82], [80, 84],
+];
+const MESH_LINKS = [
+  [1, 0], [1, 2], [1, 3], [0, 3], [2, 4], [3, 4], [3, 5], [4, 6], [5, 6],
+];
+
+function HeroMark() {
+  return (
+    <div className="hero-mark" aria-hidden="true">
+      <svg viewBox="0 0 100 100" focusable="false">
+        {MESH_LINKS.map(([from, to], index) => {
+          const [x1, y1] = MESH_NODES[from];
+          const [x2, y2] = MESH_NODES[to];
+          return (
+            <line
+              key={`${from}-${to}`}
+              className="mesh-link"
+              x1={x1}
+              y1={y1}
+              x2={x2}
+              y2={y2}
+              pathLength="1"
+              style={{ animationDelay: `${260 + index * 70}ms` }}
+            />
+          );
+        })}
+        {MESH_NODES.map(([cx, cy], index) => (
+          <circle
+            key={`${cx}-${cy}`}
+            className={index === 1 ? "mesh-node origin" : "mesh-node"}
+            cx={cx}
+            cy={cy}
+            r={index === 1 ? 5 : 3.6}
+            style={{ animationDelay: `${200 + index * 60}ms` }}
+          />
+        ))}
+      </svg>
+    </div>
+  );
+}
+
 const subscribeToHydration = () => () => {};
 const clientSnapshot = () => true;
 const serverSnapshot = () => false;
@@ -30,7 +74,7 @@ export function Home() {
           <h1 aria-label={hero.heading.replace(/\s+/g, " ")}>
             <ContentHeading text={hero.heading} animated accentDot />
           </h1>
-          <div className="hero-mark" aria-hidden="true" />
+          <HeroMark />
         </div>
         <div className="hero-bottom">
           <div>
@@ -293,6 +337,26 @@ export function WorkIndex() {
   );
 }
 
+// Split a case study into sections at each top-level Notion "Heading 1/2",
+// so long write-ups get numbered sections and a table of contents.
+function caseSections(blocks = []) {
+  const sections = [];
+  for (const block of blocks) {
+    if (block.type === "heading_1" || block.type === "heading_2") {
+      sections.push({
+        id: `section-${sections.filter((item) => item.title).length + 1}`,
+        title: (block.richText || []).map((span) => span.text).join(""),
+        blocks: block.children?.length ? [...block.children] : [],
+      });
+    } else if (sections.length) {
+      sections[sections.length - 1].blocks.push(block);
+    } else {
+      sections.push({ id: "section-intro", title: "", blocks: [block] });
+    }
+  }
+  return sections;
+}
+
 export function WorkDetail() {
   const { slug } = useParams();
   const work = works.find((item) => item.slug === slug);
@@ -300,6 +364,10 @@ export function WorkDetail() {
   const related = works
     .filter((item) => item.slug !== slug && item.category === work.category)
     .slice(0, 2);
+  const sections = caseSections(work.body);
+  const toc = sections.filter((section) => section.title);
+  const index = works.indexOf(work);
+  const next = works.length > 1 ? works[(index + 1) % works.length] : null;
   const metadata = [
     ["担当", work.role],
     ["使用技術", work.stack.join(" / ")],
@@ -348,20 +416,71 @@ export function WorkDetail() {
           ))}
         </section>
       )}
-      {work.body?.length > 0 && (
-        <div className="notion-body">
-          <NotionBody blocks={work.body} />
+      {work.points?.length > 0 && (
+        <section className="case-highlights" aria-labelledby="highlights-heading">
+          <h2 id="highlights-heading" className="eyebrow">
+            HIGHLIGHTS
+          </h2>
+          <ol>
+            {work.points.map((point, index) => (
+              <li key={point}>
+                <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                <p>{point}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      {sections.length > 0 && (
+        <div className={toc.length > 1 ? "case-layout" : "case-layout single"}>
+          {toc.length > 1 && (
+            <nav className="case-toc" aria-label="この作品の目次">
+              <p className="eyebrow">CONTENTS</p>
+              <ol>
+                {toc.map((section, index) => (
+                  <li key={section.id}>
+                    <a href={`#${section.id}`}>
+                      <span aria-hidden="true">{String(index + 1).padStart(2, "0")}</span>
+                      {section.title}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+          <div className="case-body">
+            {sections.map((section) => {
+              const number = toc.indexOf(section) + 1;
+              return (
+                <section
+                  key={section.id}
+                  id={section.id}
+                  className="case-section"
+                  aria-labelledby={section.title ? `${section.id}-title` : undefined}
+                >
+                  {section.title && (
+                    <header>
+                      <span aria-hidden="true">
+                        {String(number).padStart(2, "0")}
+                      </span>
+                      <h2 id={`${section.id}-title`}>{section.title}</h2>
+                    </header>
+                  )}
+                  <div className="notion-body">
+                    <NotionBody blocks={section.blocks} />
+                  </div>
+                </section>
+              );
+            })}
+          </div>
         </div>
       )}
-      {work.points?.length > 0 && (
-        <section className="project-points">
-          <SectionLabel number="↳">IMPLEMENTATION NOTES</SectionLabel>
-          <ul>
-            {work.points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </section>
+      {next && (
+        <Link className="next-project" to={routeForWork(next)}>
+          <span className="eyebrow">NEXT PROJECT</span>
+          <strong>{next.title}</strong>
+          <span className="next-arrow" aria-hidden="true">→</span>
+        </Link>
       )}
       {related.length > 0 && (
         <section className="related">

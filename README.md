@@ -172,6 +172,12 @@ For a bad Pages release, use Cloudflare Pages' deployment history to roll back t
 
 References: [Pages routing/404 behavior](https://developers.cloudflare.com/pages/configuration/serving-pages/), [redirects](https://developers.cloudflare.com/pages/configuration/redirects/), [headers](https://developers.cloudflare.com/pages/configuration/headers/), [GitHub Actions uploads](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/).
 
+### Social cards, favicons, and sitemap
+
+Every prerendered page carries a canonical URL, `og:url`, `og:image`, and a `summary_large_image` Twitter/X card. Work pages use their raster thumbnail (JPEG/PNG/WebP) as the card image; other pages and SVG-only works fall back to `public/og-image.png`. The prerender step also writes `dist/sitemap.xml` (the Lab page is included only once it has entries), and `public/robots.txt` points to it. URLs are built from `src/lib/site.js`; set `SITE_URL` at build time if the site moves to a custom domain, and update the `Sitemap:` line in `robots.txt` to match.
+
+The favicons and the default card are static, committed files. Regenerate them manually after changing the mark or card copy: `node scripts/generate-brand-assets.mjs` (favicon PNGs from `public/favicon.svg`) and `python3 scripts/generate-og-image.py` (social card; needs Pillow and the Liberation fonts).
+
 ## Design and verification
 
 The actual [02B Figma frame](https://www.figma.com/design/qF3bRXs59ep4GVWcnXbntj?node-id=5-2) was inspected in Figma's browser canvas; no Figma MCP tool was available. The implementation follows its two-line DESIGNING SYSTEMS hero, large right-aligned accent square, warm-white palette, fine rules, numbered asymmetric project feature, contrasting dark/orange Practice panels, manifesto About section, and editorial contact/footer. System fonts avoid a blocking external font request; responsive sizes and Japanese content are web adaptations rather than claims of pixel-identical typography.

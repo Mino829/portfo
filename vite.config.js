@@ -31,6 +31,7 @@ export default defineConfig({
           const metadata = [
             `<title>${escapeHtml(title)}</title>`,
             `<meta name="description" content="${escapeHtml(identity.text)}" />`,
+            `<meta property="og:site_name" content="${escapeHtml(identity.heading)}" />`,
             '<meta property="og:type" content="website" />',
             `<meta property="og:title" content="${escapeHtml(title)}" />`,
             `<meta property="og:description" content="${escapeHtml(identity.text)}" />`,

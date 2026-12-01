@@ -27,17 +27,26 @@ function escapeHtml(value) {
   );
 }
 
-function pageHtml({ html, title, description }, year) {
+function pageHtml({ html, title, description, url, image, type }, year) {
   const metadata = [
     `<title>${escapeHtml(title)}</title>`,
     `<meta name="description" content="${escapeHtml(description)}" />`,
+    `<link rel="canonical" href="${escapeHtml(url)}" />`,
+    `<meta property="og:type" content="${escapeHtml(type)}" />`,
+    `<meta property="og:url" content="${escapeHtml(url)}" />`,
     `<meta property="og:title" content="${escapeHtml(title)}" />`,
     `<meta property="og:description" content="${escapeHtml(description)}" />`,
+    `<meta property="og:image" content="${escapeHtml(image)}" />`,
+    `<meta name="twitter:card" content="summary_large_image" />`,
+    `<meta name="twitter:title" content="${escapeHtml(title)}" />`,
+    `<meta name="twitter:description" content="${escapeHtml(description)}" />`,
+    `<meta name="twitter:image" content="${escapeHtml(image)}" />`,
   ].join("\n    ");
   return template
     .replace(/<title>[^]*?<\/title>/gi, "")
+    .replace(/<link\s+rel=["']canonical["'][^>]*>/gi, "")
     .replace(
-      /<meta\s+(?:name|property)=["'](?:description|og:title|og:description)["'][^>]*>/gi,
+      /<meta\s+(?:name|property)=["'](?:description|og:(?:type|url|title|description|image)|twitter:(?:card|title|description|image))["'][^>]*>/gi,
       "",
     )
     .replace("</head>", () => `    ${metadata}\n  </head>`)
@@ -45,6 +54,13 @@ function pageHtml({ html, title, description }, year) {
       rootMarker,
       () => `<div id="root" data-render-year="${year}">${html}</div>`,
     );
+}
+
+function sitemapXml(urls) {
+  const entries = urls
+    .map((url) => `  <url><loc>${escapeHtml(url)}</loc></url>`)
+    .join("\n");
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
 }
 
 const temp = await mkdtemp(resolve(projectRoot, ".prerender-"));
@@ -61,7 +77,7 @@ try {
       },
     },
   });
-  const { render, routes } = await import(
+  const { render, routes, sitemapRoutes, siteUrl } = await import(
     pathToFileURL(resolve(temp, "entry-server.mjs")).href
   );
   const year = new Date().getFullYear();
@@ -74,6 +90,11 @@ try {
     await writeFile(destination, pageHtml(render(pathname, year), year));
     console.log(`Prerendered ${pathname}`);
   }
+  await writeFile(
+    resolve(dist, "sitemap.xml"),
+    sitemapXml(sitemapRoutes.map((pathname) => siteUrl(pathname))),
+  );
+  console.log(`Wrote sitemap.xml (${sitemapRoutes.length} URLs)`);
 } finally {
   await rm(temp, { recursive: true, force: true });
 }

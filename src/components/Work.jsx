@@ -22,13 +22,32 @@ export function WorkImage({ work, priority = false, className = "" }) {
           decoding="async"
         />
       ) : (
+        // Works without a cover image get a spec-sheet style cover built from
+        // their own metadata, so engineering projects still read as designed.
         <div
           className="typographic-cover"
+          role="img"
           aria-label={`${work.title}：カバー画像未登録`}
         >
-          <span>{work.type}</span>
-          <strong>{work.title}</strong>
-          <span>{work.stack.slice(0, 3).join(" / ")}</span>
+          <div className="cover-path" aria-hidden="true">
+            <span>~/work/{work.slug}</span>
+            {work.type && <span>{work.type}</span>}
+          </div>
+          <strong aria-hidden="true">{work.title}</strong>
+          <dl className="cover-spec" aria-hidden="true">
+            {work.stack.length > 0 && (
+              <div>
+                <dt>$ stack</dt>
+                <dd>{work.stack.slice(0, 4).join(" · ")}</dd>
+              </div>
+            )}
+            {work.year && (
+              <div>
+                <dt>$ year</dt>
+                <dd>{work.year}</dd>
+              </div>
+            )}
+          </dl>
         </div>
       )}
     </div>
