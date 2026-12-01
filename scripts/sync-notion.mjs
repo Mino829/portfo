@@ -12,6 +12,24 @@ const mediaDirectory = path.resolve("public/images/notion");
 const downloadedMedia = new Map();
 const stagedMedia = new Set();
 let stagingDirectory;
+const mediaExtensions = {
+  image: {
+    "image/jpeg": ".jpg",
+    "image/png": ".png",
+    "image/gif": ".gif",
+    "image/webp": ".webp",
+    "image/avif": ".avif",
+    "image/svg+xml": ".svg",
+    "image/heic": ".heic",
+    "image/heif": ".heif",
+  },
+  video: {
+    "video/mp4": ".mp4",
+    "video/webm": ".webm",
+    "video/quicktime": ".mov",
+    "video/ogg": ".ogv",
+  },
+};
 
 if (!token || !databaseId || !siteDatabaseId) {
   throw new Error(
@@ -300,6 +318,7 @@ async function readBlocks(parentId) {
     if (["image", "video"].includes(block.type)) {
       item.url = await mediaUrl(
         data.file?.url ?? data.external?.url ?? "",
+        block.type,
         data.type === "file",
       );
     } else if (["bookmark", "link_preview", "embed"].includes(block.type)) {
@@ -457,13 +476,13 @@ async function readImages(property) {
           .map((url) => ({ url, uploaded: false }));
   const images = [];
   for (const source of sources) {
-    const url = await mediaUrl(source.url, source.uploaded);
+    const url = await mediaUrl(source.url, "image", source.uploaded);
     if (url) images.push(url);
   }
   return images;
 }
 
-async function mediaUrl(value, uploaded = false) {
+async function mediaUrl(value, kind, uploaded = false) {
   if (typeof value !== "string") return "";
   const trimmed = value.trim();
   if (trimmed.startsWith("/")) return localImagePath(trimmed);
@@ -473,19 +492,23 @@ async function mediaUrl(value, uploaded = false) {
     /(^|\.)(notion\.so|notion\.site|notionusercontent\.com|amazonaws\.com)$/.test(
       url.hostname,
     );
-  if (!uploaded && !notionHost && !hasSigningParameters(url)) return url.href;
+  // Images are always copied: a hotlinked file skips responsive optimization
+  // and disappears when its host does. External video links (YouTube etc.)
+  // are pages, not files, so they stay links.
+  if (kind === "video" && !uploaded && !notionHost && !hasSigningParameters(url))
+    return url.href;
   if (downloadedMedia.has(url.href)) return downloadedMedia.get(url.href);
   let response;
   try {
     response = await fetch(url, { signal: AbortSignal.timeout(60_000) });
   } catch {
     throw new Error(
-      "Notion media download failed; existing generated content was preserved.",
+      "Media download failed; existing generated content was preserved.",
     );
   }
   if (!response.ok)
     throw new Error(
-      `Notion media download failed (${response.status}); refusing partial output.`,
+      `Media download failed (${response.status}); refusing partial output.`,
     );
   const bytes = Buffer.from(await response.arrayBuffer());
   const contentType = response.headers
@@ -493,20 +516,7 @@ async function mediaUrl(value, uploaded = false) {
     ?.split(";")[0]
     .trim()
     .toLowerCase();
-  const extensions = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/gif": ".gif",
-    "image/webp": ".webp",
-    "image/avif": ".avif",
-    "image/svg+xml": ".svg",
-    "image/heic": ".heic",
-    "image/heif": ".heif",
-    "video/mp4": ".mp4",
-    "video/webm": ".webm",
-    "video/quicktime": ".mov",
-    "video/ogg": ".ogv",
-  };
+  const extensions = mediaExtensions[kind];
   const pathnameExtension = path.extname(url.pathname).toLowerCase();
   const extension =
     extensions[contentType] ??
@@ -515,7 +525,7 @@ async function mediaUrl(value, uploaded = false) {
       : "");
   if (!extension || !bytes.length)
     throw new Error(
-      "Notion media is empty or has an unsupported format; refusing partial output.",
+      `Media is empty or not a supported ${kind} format; refusing partial output.`,
     );
   const filename = `${createHash("sha256").update(bytes).digest("hex")}${extension}`;
   if (!stagedMedia.has(filename)) {

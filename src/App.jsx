@@ -11,7 +11,15 @@ import { siteContent } from "./data/site.js";
 import { ContentHeading } from "./components/ContentHeading.jsx";
 import { legacyPath } from "./lib/routes.js";
 import { routeMetadata } from "./lib/metadata.js";
-import { Home, WorkIndex, WorkDetail, About, Lab, NotFound } from "./pages.jsx";
+import {
+  Home,
+  WorkIndex,
+  WorkDetail,
+  About,
+  Lab,
+  NotFound,
+  labWorks,
+} from "./pages.jsx";
 
 function RouteEffects() {
   const { pathname, hash } = useLocation();
@@ -63,7 +71,7 @@ function Header() {
         </NavLink>
         <NavLink to="/work">WORK</NavLink>
         <NavLink to="/about">ABOUT</NavLink>
-        <NavLink to="/lab">LAB</NavLink>
+        {labWorks.length > 0 && <NavLink to="/lab">LAB</NavLink>}
         <a href="#contact">CONTACT</a>
       </nav>
     </header>

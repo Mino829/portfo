@@ -80,7 +80,7 @@ async function runSync(t, fixtures) {
     globalThis.fetch = async (input, options = {}) => {
       const url = String(input);
       if (fixtures.failEndpoint && url.includes(fixtures.failEndpoint)) return new Response(null, {status:503});
-      if (!url.startsWith('https://api.notion.com/')) return new Response(new Uint8Array([137,80,78,71]), {headers:{'content-type':'image/png'}});
+      if (!url.startsWith('https://api.notion.com/')) return new Response(new Uint8Array([137,80,78,71]), {headers:{'content-type':fixtures.mediaContentType ?? 'image/png'}});
       const body = options.body ? JSON.parse(options.body) : null;
       if (url.endsWith('/databases/db')) return Response.json({properties:{Featured:{type:'checkbox'}}});
       if (url.endsWith('/databases/site-db')) return Response.json({properties:{
@@ -202,6 +202,54 @@ test("expiring media is copied locally and unsafe links cannot reach browser dat
     path.join(directory, "public", works[0].thumbnail),
   );
   assert.deepEqual([...bytes], [137, 80, 78, 71]);
+});
+
+test("external images are copied locally while external video links stay links", async (t) => {
+  const item = page("external", "external");
+  item.properties.Thumbnail = text(
+    "https://raw.githubusercontent.com/owner/repo/sha/docs/cover.png",
+  );
+  const { result, works, output, directory } = await runSync(t, {
+    pages: [[item]],
+    blocks: [
+      {
+        id: "image",
+        type: "image",
+        image: {
+          type: "external",
+          external: { url: "https://cdn.example.com/shot.png" },
+          caption: [],
+        },
+      },
+      {
+        id: "video",
+        type: "video",
+        video: {
+          type: "external",
+          external: { url: "https://www.youtube.com/watch?v=abc" },
+          caption: [],
+        },
+      },
+    ],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(works[0].thumbnail, /^\/images\/notion\/[a-f0-9]{64}\.png$/);
+  assert.match(works[0].body[0].url, /^\/images\/notion\/[a-f0-9]{64}\.png$/);
+  assert.equal(works[0].body[1].url, "https://www.youtube.com/watch?v=abc");
+  assert.equal(output.includes("raw.githubusercontent.com"), false);
+  const bytes = await readFile(path.join(directory, "public", works[0].thumbnail));
+  assert.deepEqual([...bytes], [137, 80, 78, 71]);
+});
+
+test("an external image URL that is not an image fails closed", async (t) => {
+  const item = page("page-link", "page-link");
+  item.properties.Thumbnail = text("https://example.com/gallery");
+  const { result, output } = await runSync(t, {
+    pages: [[item]],
+    mediaContentType: "text/html",
+  });
+  assert.notEqual(result.status, 0);
+  assert.equal(output, "original snapshot");
 });
 
 test("Site Content paginates, orders unset values last, and excludes unpublished rows", async (t) => {

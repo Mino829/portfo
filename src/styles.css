@@ -268,7 +268,7 @@ p {
 .work-image img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
   transition: transform 550ms cubic-bezier(0.2, 0.65, 0.3, 1);
 }
 .featured-image:hover img,
@@ -360,7 +360,7 @@ p {
 .row-preview img {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
 }
 .row-copy {
   grid-column: 2;
@@ -700,18 +700,25 @@ dd {
   overflow-wrap: anywhere;
 }
 .detail-cover {
-  aspect-ratio: 16/9;
+  aspect-ratio: auto;
+  background: none;
   margin-bottom: clamp(32px, 5vw, 72px);
+}
+/* Detail views show the whole artwork at its own ratio; only cards crop. */
+.detail-cover img {
+  height: auto;
+  max-height: 80vh;
+  object-fit: contain;
 }
 .gallery {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
   gap: 24px;
   margin-bottom: 65px;
 }
 .gallery figure {
   margin: 0;
-  background: #ddddd5;
 }
 .gallery figure:first-child:last-child {
   grid-column: 1/-1;
@@ -719,7 +726,7 @@ dd {
 .gallery img {
   width: 100%;
   height: auto;
-  aspect-ratio: 3/2;
+  max-height: 80vh;
   object-fit: contain;
 }
 .notion-body {
@@ -998,7 +1005,8 @@ dd {
     font-size: 11.4vw;
   }
   .hero-mark {
-    flex-basis: 12%;
+    /* Two title lines: 2 × 11.4vw × 0.92 line-height ≈ 21vw. */
+    flex-basis: 21vw;
     margin-top: 2px;
   }
   .hero-mark::before {
@@ -1154,9 +1162,6 @@ dd {
   .detail-title h1 {
     font-size: 12vw;
     line-height: 1.05;
-  }
-  .detail-cover {
-    aspect-ratio: 3/2;
   }
   .gallery {
     grid-template-columns: 1fr;

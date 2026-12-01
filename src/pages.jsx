@@ -421,12 +421,13 @@ export function About() {
   );
 }
 
+export const labWorks = works.filter(
+  (work) =>
+    ["lab", "experiment", "research"].includes(work.category.toLowerCase()) ||
+    work.type.toLowerCase() === "experiment",
+);
+
 export function Lab() {
-  const experiments = works.filter(
-    (work) =>
-      ["lab", "experiment", "research"].includes(work.category.toLowerCase()) ||
-      work.type.toLowerCase() === "experiment",
-  );
   return (
     <section className="container page-section lab-page">
       <SectionLabel number="04">RESEARCH / EXPERIMENTS</SectionLabel>
@@ -441,9 +442,9 @@ export function Lab() {
       <p className="about-description">
         分散システム、ネットワーク、Go、Linux。技術実験と研究ノートのための場所。Notionで公開した実験作品をここに記録します。
       </p>
-      {experiments.length > 0 ? (
+      {labWorks.length > 0 ? (
         <div className="work-grid">
-          {experiments.map((work, index) => (
+          {labWorks.map((work, index) => (
             <WorkCard key={work.slug} work={work} index={index} />
           ))}
         </div>
