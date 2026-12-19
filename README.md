@@ -87,7 +87,7 @@ Newlines in text fields are preserved. Open `about.intro` as a Notion page to ad
 
 `site.identity`, `home.hero`, and `about.intro` are required published records with nonblank headings. Deleting/unpublishing them, duplicating a key, or breaking the schema fails the build and leaves the current production deployment serving. Unpublishing other records hides their corresponding optional section/row/link. The same sync validates both databases before replacing generated content; it does not publish a partial API response.
 
-The runtime and build use `NOTION_SITE_DATABASE_ID` for this child database. The value is configured in the local private `.env` and GitHub Secrets, never in `VITE_*`. Cloudflare serves static assets and needs no runtime Notion secret. Any other build host, including Vercel, also needs this new build variable before it can rebuild the expanded CMS; the existing Vercel deployment has not been deleted.
+The runtime and build use `NOTION_SITE_DATABASE_ID` for this child database. The value is configured in the local private `.env` and GitHub Secrets, never in `VITE_*`. Cloudflare serves static assets and needs no runtime Notion secret. Any other build host also needs this build variable before it can rebuild the expanded CMS.
 
 
 ## Cloudflare Pages + GitHub continuous deployment
@@ -150,25 +150,15 @@ The initial response includes real CMS content, not an empty application root. R
 
 After deployment, check direct page URLs and refresh, JavaScript-disabled content, query filters, legacy hash bookmarks, hydration errors, responsive image selection, unknown-path/slug HTTP 404, and cache/security headers. Vite preview does not emulate all Pages rules; use `wrangler pages dev dist` and the public Pages URL.
 
-## Existing Vercel deployment — keep alive
+## Retired Vercel deployment
 
-The preserved `.github/workflows/redeploy.yml` triggers the existing Vercel Deploy Hook hourly at minute 0 and manually, using `VERCEL_DEPLOY_HOOK_URL`. Leave the hook and Vercel project in place. The existing Vercel Git integration also reports successful deployments on GitHub; do not disconnect it as part of adding Pages.
-
-Read-only findings on 2026-11-02:
-
-- Repository: [Mino829/portfo](https://github.com/Mino829/portfo), public, default branch `main`.
-- Existing production homepage: [portfo-lemon-seven.vercel.app](https://portfo-lemon-seven.vercel.app), observed responding HTTP 200 from Vercel.
-- GitHub's latest recorded production deployment URL: [portfo-727wot5ng-minos-projects-3af55594.vercel.app](https://portfo-727wot5ng-minos-projects-3af55594.vercel.app).
-- GitHub reports a successful [Vercel deployment](https://vercel.com/minos-projects-3af55594/portfo/E3rK6soMzmLRQqs2LbwhwHe1Hsiy) for `main`.
-- The existing **Redeploy portfolio** scheduled workflow is `disabled_inactivity`. Its file has been preserved unchanged. An authorized maintainer must re-enable it to resume the hourly Vercel hook, for example `gh workflow enable redeploy.yml --repo Mino829/portfo`, then optionally run it manually.
-- GitHub secret **names only** were inspected. Existing Vercel secrets were preserved. `NOTION_TOKEN`, `NOTION_DATABASE_ID`, and the verified personal `CLOUDFLARE_ACCOUNT_ID` were registered without displaying values. With the owner's approval, a `portfo-github-pages-deploy` API token limited to Cloudflare Pages Edit on the designated personal account was created and registered directly as `CLOUDFLARE_API_TOKEN`; its value was not logged or committed.
-- The cached local Vercel credential was rejected by its API with HTTP 403 / `invalidToken`. Private Vercel build settings, environment variable names/targets, and the complete custom-domain inventory could not be verified. Do not infer them from this repository. Restore authorized Vercel access before changing any Vercel settings; `NOTION_TOKEN` and `NOTION_DATABASE_ID` are required by the repository build, but their presence in Vercel has not been confirmed.
+The site was originally hosted on Vercel. As of 2026-12-02 that deployment no longer exists (`portfo-lemon-seven.vercel.app` returns `DEPLOYMENT_NOT_FOUND`, and the Deploy Hook returns HTTP 404), so the owner retired it. The hourly `redeploy.yml` workflow that called the hook was removed; Cloudflare Pages is now the only host. The unused `VERCEL_DEPLOY_HOOK_URL` repository secret can be deleted from GitHub settings.
 
 ## Domain approval and rollback
 
-Use the new Pages deployment URL alongside Vercel first. No custom domain, nameserver, DNS record, or Vercel domain attachment is to be changed without separate explicit approval. Before any approved switch, record the current DNS values/TTL and hosting-domain attachments, verify the Pages site and TLS, then agree on the exact change and rollback values.
+No custom domain, nameserver, or DNS record is to be changed without separate explicit approval. Before any approved switch, record the current DNS values/TTL and hosting-domain attachments, verify the Pages site and TLS, then agree on the exact change and rollback values.
 
-For a bad Pages release, use Cloudflare Pages' deployment history to roll back to a known-good production deployment, or deploy the last known-good commit with its intended content snapshot. Rebuilding an old commit still fetches **current** published Notion content, so a code revert alone is not a content rollback. Pause the Cloudflare workflow during an incident if needed so the hourly job cannot immediately overwrite the rollback. Vercel's existing URL remains an independent fallback. If DNS was later switched with approval, reverting it is a separate approved action using the saved original values; never delete the Vercel project or its hook to perform a Pages rollback.
+For a bad Pages release, use Cloudflare Pages' deployment history to roll back to a known-good production deployment, or deploy the last known-good commit with its intended content snapshot. Rebuilding an old commit still fetches **current** published Notion content, so a code revert alone is not a content rollback. Pause the Cloudflare workflow during an incident if needed so the hourly job cannot immediately overwrite the rollback. If DNS was later switched with approval, reverting it is a separate approved action using the saved original values.
 
 References: [Pages routing/404 behavior](https://developers.cloudflare.com/pages/configuration/serving-pages/), [redirects](https://developers.cloudflare.com/pages/configuration/redirects/), [headers](https://developers.cloudflare.com/pages/configuration/headers/), [GitHub Actions uploads](https://developers.cloudflare.com/pages/how-to/use-direct-upload-with-continuous-integration/).
 
