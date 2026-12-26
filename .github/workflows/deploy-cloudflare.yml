@@ -55,6 +55,7 @@ jobs:
           NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
           NOTION_DATABASE_ID: ${{ secrets.NOTION_DATABASE_ID }}
           NOTION_SITE_DATABASE_ID: ${{ secrets.NOTION_SITE_DATABASE_ID }}
+          NOTION_WRITING_DATABASE_ID: 44207820ded9818482d3cc5250469b56
         run: npm run build
 
       - name: Deploy to Cloudflare Pages

@@ -2,6 +2,7 @@ import React, { useSyncExternalStore } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { works } from "./data/works.js";
 import { siteContent } from "./data/site.js";
+import { writings } from "./data/writing.js";
 import { categoryLabel, routeForWork } from "./lib/routes.js";
 import { WorkCard, WorkImage, SectionLabel, ProjectLinks } from "./components/Work.jsx";
 import { NotionBody } from "./components/NotionBody.jsx";
@@ -575,6 +576,41 @@ export function Lab() {
             ENGINEERING WORKS ↗
           </Link>
         </div>
+      )}
+    </section>
+  );
+}
+
+export function Writing() {
+  return (
+    <section className="container page-section">
+      <SectionLabel number="02">WRITING</SectionLabel>
+      <h1>
+        WRITING<span className="accent-dot">.</span>
+      </h1>
+      {writings.length > 0 ? (
+        <ul className="writing-list">
+          {writings.map((item) => (
+            <li key={item.id}>
+              <a href={item.url} target="_blank" rel="noreferrer">
+                <p className="eyebrow writing-date">
+                  <time dateTime={item.date}>{item.date.replaceAll("-", ".")}</time>
+                  {item.pinned && <span className="writing-pin">PINNED</span>}
+                </p>
+                <div>
+                  <h2>{item.title}</h2>
+                  {item.comment && <p className="cms-text">{item.comment}</p>}
+                </div>
+                <p className="eyebrow writing-outlet">
+                  {[item.category, item.outlet].filter(Boolean).join(" / ")}{" "}
+                  <span aria-hidden="true">↗</span>
+                </p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="empty-message">公開されている記事はまだありません。</p>
       )}
     </section>
   );

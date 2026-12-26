@@ -90,6 +90,19 @@ Newlines in text fields are preserved. Open `about.intro` as a Notion page to ad
 The runtime and build use `NOTION_SITE_DATABASE_ID` for this child database. The value is configured in the local private `.env` and GitHub Secrets, never in `VITE_*`. Cloudflare serves static assets and needs no runtime Notion secret. Any other build host also needs this build variable before it can rebuild the expanded CMS.
 
 
+## Writing — links to articles
+
+Add a row to [Writing](https://app.notion.com/p/44207820ded9818482d3cc5250469b56) (inside サイト設定) to list an article on `/writing`. Articles stay on their original site; the page only links to them.
+
+| Property | Editing rule |
+| --- | --- |
+| `Name`, `URL`, `Date` | Required to publish; a published row missing one fails the build and keeps the live site |
+| `Outlet`, `Category`, `Comment` | Optional; where it was posted, `Engineering` or `Creative`, and a short note |
+| `Pinned` | Pinned rows come first; the rest are newest first |
+| `Published` | Only checked rows are public |
+
+The WRITING navigation link and sitemap entry appear once at least one row is published. `NOTION_WRITING_DATABASE_ID` is an identifier, not a credential, so it is set directly in the workflow. If it is unset, the page builds empty.
+
 ## Cloudflare Pages + GitHub continuous deployment
 
 The workflow `.github/workflows/deploy-cloudflare.yml` builds on GitHub, then uploads `dist/` using Wrangler **4.156.1**. `wrangler.jsonc` names the Direct Upload Pages project `portfo`. A native Cloudflare Git integration is not needed.

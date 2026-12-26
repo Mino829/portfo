@@ -87,6 +87,11 @@ async function runSync(t, fixtures) {
         ...Object.fromEntries(Object.entries(sitePropertyTypes).map(([name,type]) => [name,{type}])),
         ...fixtures.siteSchema,
       }});
+      if (url.endsWith('/databases/writing-db')) return Response.json({properties:Object.fromEntries(Object.entries({Name:'title',URL:'url',Date:'date',Outlet:'rich_text',Category:'select',Comment:'rich_text',Pinned:'checkbox',Published:'checkbox'}).map(([name,type]) => [name,{type}]))});
+      if (url.endsWith('/databases/writing-db/query')) {
+        if (body.filter?.property !== 'Published' || body.filter?.checkbox?.equals !== true) throw Error('missing publishing gate');
+        return Response.json({results:fixtures.writings,has_more:false});
+      }
       if (url.endsWith('/query')) {
         if (body.filter?.property !== 'Published' || body.filter?.checkbox?.equals !== true) throw Error('missing publishing gate');
         const index = body.start_cursor ? 1 : 0;
@@ -110,6 +115,7 @@ async function runSync(t, fixtures) {
       NOTION_TOKEN: "test-private-token",
       NOTION_DATABASE_ID: "db",
       NOTION_SITE_DATABASE_ID: fixtures.omitSiteDatabaseId ? "" : "site-db",
+      NOTION_WRITING_DATABASE_ID: fixtures.writings ? "writing-db" : "",
     },
   });
   const output = await readFile(
@@ -490,4 +496,67 @@ test("Site Content database environment is required even when Works is configure
   assert.notEqual(result.status, 0);
   assert.equal(output, "original snapshot");
   assert.equal(siteOutput, "original site snapshot");
+});
+
+const article = (id, date, overrides = {}) => ({
+  id,
+  properties: {
+    Name: { type: "title", title: [{ plain_text: id }] },
+    URL: { type: "url", url: `https://example.com/${id}` },
+    Date: { type: "date", date: date ? { start: date } : null },
+    Outlet: text("Zenn"),
+    Category: { type: "select", select: { name: "Engineering" } },
+    Comment: text(""),
+    Pinned: { type: "checkbox", checkbox: false },
+    Published: { type: "checkbox", checkbox: true },
+    ...overrides,
+  },
+});
+const readWriting = (directory) =>
+  readFile(path.join(directory, "src/data/writing.js"), "utf8");
+
+test("articles list pinned rows first, then newest first", async (t) => {
+  const { result, directory } = await runSync(t, {
+    pages: [[]],
+    writings: [
+      article("old", "2026-01-01"),
+      article("new", "2026-12-01T09:00:00+09:00"),
+      article("pinned", "2025-01-01", { Pinned: { checkbox: true } }),
+    ],
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const output = await readWriting(directory);
+  const { writings } = await import(
+    `data:text/javascript;base64,${Buffer.from(output).toString("base64")}`
+  );
+  assert.deepEqual(
+    writings.map(({ title, date }) => [title, date]),
+    [
+      ["pinned", "2025-01-01"],
+      ["new", "2026-12-01"],
+      ["old", "2026-01-01"],
+    ],
+  );
+});
+
+test("incomplete, unsafe or unpublished articles fail closed", async (t) => {
+  for (const row of [
+    article("no-date", null),
+    article("unsafe", "2026-01-01", { URL: { url: "javascript:alert(1)" } }),
+    article("private", "2026-01-01", { Published: { checkbox: false } }),
+  ]) {
+    const { result, output, directory } = await runSync(t, {
+      pages: [[page("work", "work")]],
+      writings: [row],
+    });
+    assert.notEqual(result.status, 0, row.id);
+    assert.equal(output, "original snapshot");
+    await assert.rejects(readWriting(directory));
+  }
+});
+
+test("without a Writing database the article list is empty", async (t) => {
+  const { result, directory } = await runSync(t, { pages: [[]] });
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(await readWriting(directory), "export const writings = [];\n");
 });

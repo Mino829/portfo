@@ -1133,6 +1133,52 @@ dd {
 .not-found > .text-link {
   margin-top: 25px;
 }
+.writing-list {
+  list-style: none;
+  margin: 60px 0 0;
+  padding: 0;
+  border-top: 1px solid var(--text);
+}
+.writing-list li {
+  border-bottom: 1px solid var(--border);
+}
+.writing-list a {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) minmax(0, 220px);
+  gap: 12px clamp(20px, 3vw, 44px);
+  align-items: baseline;
+  padding-block: 28px;
+}
+.writing-list h2 {
+  font-size: clamp(22px, 2.3vw, 30px);
+  line-height: 1.35;
+}
+.writing-list a:hover h2 {
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+.writing-list .cms-text {
+  margin-top: 8px;
+  font-size: 0.875rem;
+  color: var(--muted);
+}
+.writing-pin {
+  display: block;
+}
+.writing-pin::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  background: var(--accent);
+}
+.writing-outlet {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 .empty-message {
   padding-block: 55px;
   font-size: 14px;
@@ -1421,6 +1467,20 @@ dd {
   }
   .about-description {
     font-size: 14px;
+  }
+  .writing-list {
+    margin-top: 35px;
+  }
+  .writing-list a {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: 22px;
+  }
+  .writing-date {
+    display: flex;
+    gap: 14px;
+  }
+  .writing-outlet {
+    text-align: left;
   }
   .lab-empty {
     align-items: flex-start;

@@ -8,6 +8,7 @@ import {
   useNavigate,
 } from "react-router-dom";
 import { siteContent } from "./data/site.js";
+import { writings } from "./data/writing.js";
 import { ContentHeading } from "./components/ContentHeading.jsx";
 import { legacyPath } from "./lib/routes.js";
 import { routeMetadata } from "./lib/metadata.js";
@@ -17,6 +18,7 @@ import {
   WorkDetail,
   About,
   Lab,
+  Writing,
   NotFound,
   labWorks,
 } from "./pages.jsx";
@@ -78,6 +80,7 @@ function Header() {
           INDEX
         </NavLink>
         <NavLink to="/work">WORK</NavLink>
+        {writings.length > 0 && <NavLink to="/writing">WRITING</NavLink>}
         <NavLink to="/about">ABOUT</NavLink>
         {labWorks.length > 0 && <NavLink to="/lab">LAB</NavLink>}
         <a href="#contact">CONTACT</a>
@@ -174,6 +177,7 @@ export default function App({ year }) {
           <Route path="/" element={<Home />} />
           <Route path="/work" element={<WorkIndex />} />
           <Route path="/work/:slug" element={<WorkDetail />} />
+          <Route path="/writing" element={<Writing />} />
           <Route path="/about" element={<About />} />
           <Route path="/lab" element={<Lab />} />
           <Route path="*" element={<NotFound />} />

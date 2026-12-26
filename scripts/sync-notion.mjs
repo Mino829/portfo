@@ -6,8 +6,11 @@ const NOTION_VERSION = "2022-06-28";
 const token = process.env.NOTION_TOKEN;
 const databaseId = process.env.NOTION_DATABASE_ID;
 const siteDatabaseId = process.env.NOTION_SITE_DATABASE_ID;
+// Optional: without it the site builds with an empty (and unlinked) Writing page.
+const writingDatabaseId = process.env.NOTION_WRITING_DATABASE_ID;
 const outFile = path.resolve("src/data/works.js");
 const siteOutFile = path.resolve("src/data/site.js");
+const writingOutFile = path.resolve("src/data/writing.js");
 const mediaDirectory = path.resolve("public/images/notion");
 const downloadedMedia = new Map();
 const stagedMedia = new Set();
@@ -196,6 +199,8 @@ try {
     };
   });
 
+  const writings = writingDatabaseId ? await readWritings() : [];
+
   // Stage all downloads and data before replacing any published output.
   await mkdir(path.dirname(mediaDirectory), { recursive: true });
   stagingDirectory = await mkdtemp(
@@ -226,6 +231,11 @@ try {
   const stagedSiteOutput = path.join(stagingDirectory, "site.js");
   await writeFile(stagedOutput, output);
   await writeFile(stagedSiteOutput, siteOutput);
+  const stagedWritingOutput = path.join(stagingDirectory, "writing.js");
+  await writeFile(
+    stagedWritingOutput,
+    `export const writings = ${JSON.stringify(writings, null, 2)};\n`,
+  );
   if (stagedMedia.size > 0) {
     await mkdir(mediaDirectory, { recursive: true });
     for (const name of stagedMedia) {
@@ -238,12 +248,62 @@ try {
   await mkdir(path.dirname(outFile), { recursive: true });
   await rename(stagedOutput, outFile);
   await rename(stagedSiteOutput, siteOutFile);
+  await rename(stagedWritingOutput, writingOutFile);
   console.log(
-    `Synced ${works.length} published works and ${siteEntries.length} Site Content records from Notion.`,
+    `Synced ${works.length} published works, ${siteEntries.length} Site Content records, and ${writings.length} articles from Notion.`,
   );
 } finally {
   if (stagingDirectory)
     await rm(stagingDirectory, { recursive: true, force: true });
+}
+
+// Articles are links to posts hosted elsewhere, so only properties are read.
+async function readWritings() {
+  const endpoint = `databases/${encodeURIComponent(writingDatabaseId)}`;
+  const database = await notion(endpoint);
+  for (const [name, type] of Object.entries({
+    Name: "title",
+    URL: "url",
+    Date: "date",
+    Outlet: "rich_text",
+    Category: "select",
+    Comment: "rich_text",
+    Pinned: "checkbox",
+    Published: "checkbox",
+  })) {
+    if (database.properties?.[name]?.type !== type) {
+      throw new Error(`Writing property ${name} must have type ${type}.`);
+    }
+  }
+  const pages = await paginate(`${endpoint}/query`, {
+    filter: { property: "Published", checkbox: { equals: true } },
+  });
+  assertPublished(pages);
+  return pages
+    .map(({ id, properties: props }) => {
+      const writing = {
+        id,
+        title: readText(props.Name).trim(),
+        url: safeExternalUrl(props.URL?.url),
+        date: (props.Date?.date?.start ?? "").slice(0, 10),
+        outlet: readText(props.Outlet).trim(),
+        category: readSelect(props.Category),
+        comment: readText(props.Comment).trim(),
+        pinned: props.Pinned?.checkbox === true,
+      };
+      for (const field of ["title", "url", "date"]) {
+        if (!writing[field]) {
+          throw new Error(`A published Writing row needs a valid ${field}.`);
+        }
+      }
+      return writing;
+    })
+    .sort(
+      (a, b) =>
+        Number(b.pinned) - Number(a.pinned) ||
+        compare(b.date, a.date) ||
+        compare(a.id, b.id),
+    );
 }
 
 async function notion(endpoint, body) {

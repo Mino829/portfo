@@ -15,6 +15,7 @@ export function routeMetadata(pathname) {
       ? identity.detail
       : {
           "/work": "Work Index",
+          "/writing": "Writing",
           "/about": "About",
           "/lab": "Lab",
         }[pathname] || "Not Found");
